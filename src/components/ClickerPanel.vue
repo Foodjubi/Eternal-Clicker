@@ -5,7 +5,6 @@ import {getQuote} from "@/utils/upgradePricing.js";
 import UpgradeShop from "@/components/UpgradeShop.vue";
 
 const clicks = ref(0)
-const health = ref(monster.maxHealth)
 const kills = ref(0)
 const damage = computed(() => 2 + upgradeRank.value)
 const respawnDelay = 2000
@@ -18,12 +17,13 @@ const monsterIndex = ref(0)
 const zoneKills = ref(0)
 const zone = computed(() => zones[zoneIndex.value])
 const monster = computed(() => zone.value.monsters[monsterIndex.value])
+const health = ref(monster.maxHealth)
 const hasNextZone = computed(() => zoneIndex.value < zones.length - 1)
 const canAdvance = computed(() => hasNextZone.value && zoneKills.value >= 3 && !isDead.value)
 
 
 function spawnNextMonster(){
-  monsterIndex.value = (monsterIndex.value + 1) % monster.value % zone.value.monsters.length
+  monsterIndex.value = (monsterIndex.value + 1) % zone.value.monsters.length
   health.value = monster.value.maxHealth
   respawnTimer = null
 }
@@ -77,7 +77,7 @@ function buyUpgrade(mode){
   upgradeRank.value += quote.count
 }
 
-onUnmounted(cancelRespawn())
+onUnmounted(cancelRespawn)
 </script>
 
 <template>
