@@ -17,7 +17,7 @@ const monsterIndex = ref(0)
 const zoneKills = ref(0)
 const zone = computed(() => zones[zoneIndex.value])
 const monster = computed(() => zone.value.monsters[monsterIndex.value])
-const health = ref(monster.maxHealth)
+const health = ref(monster.value.maxHealth)
 const hasNextZone = computed(() => zoneIndex.value < zones.length - 1)
 const canAdvance = computed(() => hasNextZone.value && zoneKills.value >= 3 && !isDead.value)
 
@@ -66,7 +66,12 @@ function reset() {
   clicks.value = 0
   gold.value = 0
   upgradeRank.value = 0
-  health.value = monster.maxHealth
+
+  zoneIndex.value = 0
+  monsterIndex.value = 0
+  zoneKills.value = 0
+
+  health.value = monster.value.maxHealth
 }
 
 function buyUpgrade(mode){
@@ -96,7 +101,7 @@ onUnmounted(cancelRespawn)
         Or : <strong>{{ gold }}</strong>
       </p>
       <button class="monster-button" data-testid="attack" @click="attack()" type="button">
-        <img :src="monster.image" :alt="monster.name" :style="{filter: 'hue-roate(' + monster.hue + 'deg)'}"/>
+        <img :src="monster.image" :alt="monster.name" :style="{filter: 'hue-rotate(' + monster.hue + 'deg)'}"/>
         <span>Attaquer</span>
       </button>
       <p>Points de vie</p>
