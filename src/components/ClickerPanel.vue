@@ -1,11 +1,10 @@
 <script setup>
-import {computed, ref} from "vue";
-import { slime } from '../data/monsters.js'
+import {computed, onUnmounted, ref} from "vue";
+import {slime, zones} from '../data/monsters.js'
 import {getQuote} from "@/utils/upgradePricing.js";
 import UpgradeShop from "@/components/UpgradeShop.vue";
 
 const clicks = ref(0)
-const monster = slime
 const health = ref(monster.maxHealth)
 const kills = ref(0)
 const damage = computed(() => 2 + upgradeRank.value)
@@ -14,6 +13,20 @@ const gold = ref(0)
 let respawnTimer = null
 const upgradeRank = ref(0)
 const isDead = computed(() => health.value === 0)
+const zoneIndex = ref(0)
+const monsterIndex = ref(0)
+const zoneKills = ref(0)
+const zone = computed(() => zones[zoneIndex.value])
+const monster = computed(() => zone.value.monsters[monsterIndex.value])
+const hasNextZone = computed(() => zoneIndex.value < zones.length - 1)
+const canAdvance = computed(() => hasNextZone.value && zoneKills.value >= 3 && !isDead.value)
+
+
+function spawnNextMonster(){
+  monsterIndex.value = (monsterIndex.value + 1) % monster.value % zone.value.monsters.length
+  health.value = monster.value.maxHealth
+  respawnTimer = null
+}
 
 function cancelRespawn() {
   if(respawnTimer !== null){
@@ -30,12 +43,20 @@ function attack(){
 
   if(isDead.value){
     kills.value++
-    gold.value += monster.goldReward
-    respawnTimer = setTimeout(() => {
-      health.value = monster.maxHealth
-      respawnTimer = null
-    }, respawnDelay)
+    zoneKills.value++
+    gold.value += monster.value.goldReward
+    respawnTimer = setTimeout(spawnNextMonster, respawnDelay)
   }
+}
+
+function advanceZone(){
+  if(!canAdvance.value){
+    return
+  }
+  zoneIndex.value++
+  monsterIndex.value = 0
+  zoneKills.value = 0
+  health.value = monster.value.maxHealth
 }
 
 function reset() {
@@ -56,21 +77,28 @@ function buyUpgrade(mode){
   upgradeRank.value += quote.count
 }
 
+onUnmounted(cancelRespawn())
 </script>
 
 <template>
   <div class="game-layout">
     <section class="panel">
-      <h2>{{monster.name}}</h2>
-      <p>{{monster.level}}</p>
+      <h2>{{zone.name}}</h2>
+      <p>Victoire ici : <strong>{{zoneKills}}</strong></p>
+      <progress :value="Math.min(zoneKills, 3)" :max="3"></progress>
+      <button type="button" :disabled="!canAdvance" @click="advanceZone">
+        Zone suivante (3 victoires, sans retour)
+      </button>
+      <p v-if="!hasNextZone">Dernière zone du prototype.</p>
+      <h3>{{monster.name}}</h3>
+      <p>Niveau {{monster.level}}</p>
       <p class="gold-balance">
         Or : <strong>{{ gold }}</strong>
       </p>
       <button class="monster-button" data-testid="attack" @click="attack()" type="button">
-        <img :src="monster.image" :alt="monster.name"/>
+        <img :src="monster.image" :alt="monster.name" :style="{filter: 'hue-roate(' + monster.hue + 'deg)'}"/>
         <span>Attaquer</span>
       </button>
-
       <p>Points de vie</p>
       <progress :value="health" :max="monster.maxHealth" aria-label="Points de vie du monstre"/>
       <p>{{health}} / {{monster.maxHealth}}</p>
@@ -92,6 +120,19 @@ function buyUpgrade(mode){
 </template>
 
 <style scoped>
+[data-testid="advance"] {
+  margin: 8px 0 16px;
+  padding: 10px 14px;
+  border: 1px solid #d4b77a;
+  border-radius: 8px;
+  background: #211b29;
+  color: #d4b77a;
+}
+[data-testid="advance"]:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
 .gold-balance {
   color: #d4b77a;
   font-size: 1.25rem;
