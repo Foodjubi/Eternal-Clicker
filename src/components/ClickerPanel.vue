@@ -3,6 +3,7 @@ import {computed, onUnmounted, ref} from "vue";
 import {slime, zones} from '../data/monsters.js'
 import {getQuote} from "@/utils/upgradePricing.js";
 import UpgradeShop from "@/components/UpgradeShop.vue";
+import {getXpRequired, addXp} from "@/utils/playerProgression.js";
 
 const clicks = ref(0)
 const kills = ref(0)
@@ -20,6 +21,9 @@ const monster = computed(() => zone.value.monsters[monsterIndex.value])
 const health = ref(monster.value.maxHealth)
 const hasNextZone = computed(() => zoneIndex.value < zones.length - 1)
 const canAdvance = computed(() => hasNextZone.value && zoneKills.value >= 3 && !isDead.value)
+const playerLevel = ref(1)
+const xp = ref(0)
+const xpRequired = computed(() => getXpRequired(playerLevel.value))
 
 
 function spawnNextMonster(){
@@ -35,6 +39,12 @@ function cancelRespawn() {
   }
 }
 
+function gainXp(amount) {
+  const result = addXp(playerLevel.value, xp.value, amount)
+  playerLevel.value = result.level
+  xp.value = result.xp
+}
+
 function attack(){
   if(isDead.value){ return }
 
@@ -45,6 +55,7 @@ function attack(){
     kills.value++
     zoneKills.value++
     gold.value += monster.value.goldReward
+    gainXp(monster.value.level * 10)
     respawnTimer = setTimeout(spawnNextMonster, respawnDelay)
   }
 }
