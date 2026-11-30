@@ -4,10 +4,10 @@ import {slime, zones} from '../data/monsters.js'
 import {getQuote} from "@/utils/upgradePricing.js";
 import UpgradeShop from "@/components/UpgradeShop.vue";
 import {getXpRequired, addXp} from "@/utils/playerProgression.js";
+import {getEarnedPoints} from "@/utils/playerStats.js";
 
 const clicks = ref(0)
 const kills = ref(0)
-const damage = computed(() => 2 + upgradeRank.value)
 const respawnDelay = 2000
 const gold = ref(0)
 let respawnTimer = null
@@ -24,6 +24,9 @@ const canAdvance = computed(() => hasNextZone.value && zoneKills.value >= 3 && !
 const playerLevel = ref(1)
 const xp = ref(0)
 const xpRequired = computed(() => getXpRequired(playerLevel.value))
+const statsPoints = ref(0)
+const stregth = ref(0)
+const damage = computed(() => { return 2 + upgradeRank.value + stregth.value })
 
 
 function spawnNextMonster(){
@@ -40,9 +43,21 @@ function cancelRespawn() {
 }
 
 function gainXp(amount) {
-  const result = addXp(playerLevel.value, xp.value, amount)
+  const oldLevel = playerLevel.value
+  const result = addXp(oldLevel, xp.value, amount)
+
+  statsPoints.value += getEarnedPoints(oldLevel, result.level)
+
   playerLevel.value = result.level
   xp.value = result.xp
+}
+
+function increaseStrength() {
+  if(statsPoints.value <= 0) return
+
+  statsPoints.value -= 1
+  stregth.value += 1
+
 }
 
 function attack(){
@@ -107,6 +122,14 @@ onUnmounted(cancelRespawn)
         <progress :value="xp" :max="xpRequired" aria-label="Experience du joueur"></progress>
         <p>{{xp}} / {{xpRequired}}</p>
       </div>
+      <div class="stats-panel">
+        <h3>Attributs</h3>
+        <p>Points disponibles : <strong>{{statsPoints}}</strong></p>
+        <p>Force : <strong>{{stregth}}</strong></p>
+        <button type="button" :disabled="statsPoints <= 0" @click="increaseStrength()">
+          +1 Force
+        </button>
+      </div>
       <p>Victoire ici : <strong>{{zoneKills}}</strong></p>
       <progress :value="Math.min(zoneKills, 3)" :max="3"></progress>
       <button type="button" :disabled="!canAdvance" @click="advanceZone">
@@ -143,6 +166,14 @@ onUnmounted(cancelRespawn)
 </template>
 
 <style scoped>
+.stats-panel {
+  padding: 12px;
+  margin: 12px 0;
+  border: 1px solid #493747;
+  border-radius: 8px;
+  background: #211b29;
+}
+
 .player-progression {
   padding: 12px;
   border: 1px solid #493747;
