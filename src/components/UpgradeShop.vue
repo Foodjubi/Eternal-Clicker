@@ -45,9 +45,68 @@ function buy() {
 </template>
 
 <style scoped>
-.shop { padding: 18px; border: 1px solid #493747;
-  border-radius: 12px; background: #211b29; }
-.modes { display: flex; flex-wrap: wrap; gap: 8px; }
-.active { outline: 2px solid #d4b77a; }
-button:disabled { opacity: 0.45; cursor: not-allowed; }
+
+.shop {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px;
+  border: 1px solid #493747;
+  border-radius: 10px;
+  background: linear-gradient(145deg, #251d30, #18131f);
+}
+
+.shop h2 {
+  font-size: 21px;
+  color: #d4b77a;
+}
+
+.shop h3 {
+  margin-top: 8px;
+  color: #e7ddeb;
+}
+
+.shop p {
+  color: #b4a1bf;
+  font-size: 14px;
+}
+
+.shop strong {
+  color: #d4b77a;
+  font-size: 20px;
+}
+
+.modes {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+
+.modes button {
+  padding: 10px 5px;
+  border: 1px solid #493747;
+  background: #110e16;
+  color: #b4a1bf;
+}
+
+.modes button.active {
+  border-color: #d4b77a;
+  background: #d4b77a20;
+  color: #d4b77a;
+  box-shadow: 0 0 12px #d4b77a15;
+}
+
+.shop > button {
+  padding: 14px;
+  background: linear-gradient(135deg, #947443, #4a3825);
+  color: #fff0cf;
+}
+
+.shop > button:disabled {
+  background: #302833;
+  border-color: #493747;
+  color: #9c8da8;
+  opacity: 0.5;
+}
+
 </style>
