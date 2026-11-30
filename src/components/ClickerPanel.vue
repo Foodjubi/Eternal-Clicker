@@ -1,5 +1,5 @@
 <script setup>
-import {computed, onUnmounted, ref} from "vue";
+import {computed, onUnmounted, ref, onMounted} from "vue";
 import {slime, zones} from '../data/monsters.js'
 import {getQuote} from "@/utils/upgradePricing.js";
 import UpgradeShop from "@/components/UpgradeShop.vue";
@@ -27,6 +27,10 @@ const xpRequired = computed(() => getXpRequired(playerLevel.value))
 const statsPoints = ref(0)
 const stregth = ref(0)
 const damage = computed(() => { return 2 + upgradeRank.value + stregth.value })
+const autoUnlocked = ref(false)
+const autoUnlockPrice = 25
+const autoDps = computed(() => {return autoUnlocked.value ? 1 : 0})
+let autoTimer = null
 
 
 function spawnNextMonster(){
@@ -60,11 +64,21 @@ function increaseStrength() {
 
 }
 
-function attack(){
-  if(isDead.value){ return }
+function unlockAutoAttack(){
+  if(autoUnlocked.value){
+    return
+  }
 
-  clicks.value++
-  health.value = Math.max(0, health.value - damage.value)
+  if (gold.value < autoUnlockPrice) return
+
+  gold.value -= autoUnlockPrice
+  autoUnlocked.value = true
+}
+
+function applyDamage(amount){
+  if(isDead.value || amount <= 0) return
+
+  health.value = Math.max(0, health.value - amount)
 
   if(isDead.value){
     kills.value++
@@ -73,6 +87,13 @@ function attack(){
     gainXp(monster.value.level * 10)
     respawnTimer = setTimeout(spawnNextMonster, respawnDelay)
   }
+}
+
+function attack(){
+  if(isDead.value){ return }
+
+  clicks.value++
+  applyDamage(damage.value)
 }
 
 function advanceZone(){
@@ -108,7 +129,23 @@ function buyUpgrade(mode){
   upgradeRank.value += quote.count
 }
 
-onUnmounted(cancelRespawn)
+function startAutoAttack(){
+  if(autoTimer !== null) return
+
+  autoTimer = setInterval(() => {applyDamage(autoDps.value)}, 1000)
+}
+
+function stopAutoAttack(){
+  if (autoTimer === null) return
+  clearInterval(autoTimer)
+  autoTimer = null
+}
+
+onUnmounted(startAutoAttack)
+onUnmounted(() => {
+  cancelRespawn()
+  startAutoAttack()
+})
 </script>
 
 <template>
@@ -129,6 +166,16 @@ onUnmounted(cancelRespawn)
         <button type="button" :disabled="statsPoints <= 0" @click="increaseStrength()">
           +1 Force
         </button>
+      </div>
+      <div class="auto-panel">
+        <h3>Attaques automatiques</h3>
+        <p>
+          DPS automatique : <strong>{{ autoDps }}</strong>
+        </p>
+        <button v-if="!autoUnlocked" type="button" :disabled="gold < autoUnlockPrice" @click="unlockAutoAttack()">
+          Débloquer ({{autoUnlockPrice}} or)
+        </button>
+        <p v-else>Attaques automatiques actives !!</p>
       </div>
       <p>Victoire ici : <strong>{{zoneKills}}</strong></p>
       <progress :value="Math.min(zoneKills, 3)" :max="3"></progress>
@@ -166,6 +213,16 @@ onUnmounted(cancelRespawn)
 </template>
 
 <style scoped>
+auto-panel {
+  padding: 14px;
+  margin: 16px 0;
+  border: 1px solid #493747;
+  border-radius: 10px;
+  background: #211b29;
+}
+.auto-panel strong { color: #d4b77a; }
+
+
 .stats-panel {
   padding: 12px;
   margin: 12px 0;
