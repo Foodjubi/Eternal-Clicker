@@ -141,7 +141,7 @@ function stopAutoAttack(){
   autoTimer = null
 }
 
-onUnmounted(startAutoAttack)
+onMounted(startAutoAttack)
 onUnmounted(() => {
   cancelRespawn()
   startAutoAttack()
