@@ -2,7 +2,7 @@ export function getXpRequired(level){
     return Math.ceil(20 * 1.25 ** (level - 1))
 }
 
-function addXp(level, xp, amount){
+export function addXp(level, xp, amount){
     let nextLevel = level
     let nextXp = xp + amount
 

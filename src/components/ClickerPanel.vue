@@ -100,6 +100,13 @@ onUnmounted(cancelRespawn)
   <div class="game-layout">
     <section class="panel">
       <h2>{{zone.name}}</h2>
+      <div class="player-progression">
+        <p>
+          Niveau du joueur : <strong>{{playerLevel}}</strong>
+        </p>
+        <progress :value="xp" :max="xpRequired" aria-label="Experience du joueur"></progress>
+        <p>{{xp}} / {{xpRequired}}</p>
+      </div>
       <p>Victoire ici : <strong>{{zoneKills}}</strong></p>
       <progress :value="Math.min(zoneKills, 3)" :max="3"></progress>
       <button type="button" :disabled="!canAdvance" @click="advanceZone">
@@ -136,6 +143,15 @@ onUnmounted(cancelRespawn)
 </template>
 
 <style scoped>
+.player-progression {
+  padding: 12px;
+  border: 1px solid #493747;
+  border-radius: 8px;
+  color: #d4b77a;
+}
+.player-progression progress {
+  accent-color: #a855f7;
+}
 [data-testid="advance"] {
   margin: 8px 0 16px;
   padding: 10px 14px;
